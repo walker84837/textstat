@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"strings"
 	"text/tabwriter"
@@ -66,9 +67,11 @@ func (a *App) ParseFlags() (*Config, error) {
 func (a *App) readFromStdin() (string, error) {
 	var builder strings.Builder
 	scanner := bufio.NewScanner(os.Stdin)
+	// Let the buffer grow for unwrapped lines beyond the default 64 KiB.
+	scanner.Buffer(nil, math.MaxInt)
 
 	for scanner.Scan() {
-		builder.WriteString(scanner.Text())
+		builder.Write(scanner.Bytes())
 		builder.WriteString("\n")
 	}
 

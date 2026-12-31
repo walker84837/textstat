@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -16,6 +18,32 @@ func TestNewApp(t *testing.T) {
 	}
 	if app.analyzer == nil {
 		t.Error("NewApp() did not initialize analyzer")
+	}
+}
+
+func TestReadFromStdinLongLine(t *testing.T) {
+	line := strings.Repeat("word ", 14000)
+	path := filepath.Join(t.TempDir(), "input.txt")
+	if err := os.WriteFile(path, []byte("first\r\n"+line+"\r\n\r\nlast"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stdin
+	os.Stdin = f
+	t.Cleanup(func() {
+		os.Stdin = old
+		f.Close()
+	})
+
+	got, err := NewApp().readFromStdin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "first\n" + line + "\n\nlast\n"; got != want {
+		t.Errorf("unexpected stdin contents: got %d bytes, want %d", len(got), len(want))
 	}
 }
 
